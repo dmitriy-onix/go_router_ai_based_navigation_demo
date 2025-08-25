@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
-import 'package:go_router_ai_based_navigation_demo/gemini/all.dart';
+
+import 'gemini_app.dart';
 
 Future<void> mainGemini() async {
   WidgetsFlutterBinding.ensureInitialized();

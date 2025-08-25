@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-// --- 1. Main Application Entry Point ---
-
-
 class GeminiApp extends StatelessWidget {
   const GeminiApp({super.key});
 
@@ -39,7 +36,6 @@ class GeminiApp extends StatelessWidget {
   }
 }
 
-// --- 2. GoRouter Configuration ---
 class GeminiAppRouter {
   late final GoRouter router;
 
@@ -70,25 +66,42 @@ class GeminiAppRouter {
             return GeminiShellScreen(navigationShell: navigationShell);
           },
           branches: [
-            _buildBranch(
-              path: '/search',
-              name: 'search',
-              initialScreen: const GeminiSearchScreen(),
+            // Each branch is a tab with its own navigation stack
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/search',
+                  name: 'search',
+                  builder: (context, state) => const GeminiSearchScreen(),
+                ),
+              ],
             ),
-            _buildBranch(
-              path: '/favorites',
-              name: 'favorites',
-              initialScreen: const GeminiFavoritesScreen(),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/favorites',
+                  name: 'favorites',
+                  builder: (context, state) => const GeminiFavoritesScreen(),
+                ),
+              ],
             ),
-            _buildBranch(
-              path: '/responses',
-              name: 'responses',
-              initialScreen: const GeminiResponsesScreen(),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/responses',
+                  name: 'responses',
+                  builder: (context, state) => const GeminiResponsesScreen(),
+                ),
+              ],
             ),
-            _buildBranch(
-              path: '/profile',
-              name: 'profile',
-              initialScreen: const GeminiProfileScreen(),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/profile',
+                  name: 'profile',
+                  builder: (context, state) => const GeminiProfileScreen(),
+                ),
+              ],
             ),
           ],
         ),
@@ -104,9 +117,9 @@ class GeminiAppRouter {
           builder: (context, state) => const GeminiNestedFlowScreen2(),
         ),
         GoRoute(
-          name: 'favorite-detail',
-          path: '/favorite-detail',
-          builder: (context, state) => const GeminiFavoriteDetailScreen(),
+          name: 'favorites-inner',
+          path: '/favorites-inner',
+          builder: (context, state) => const GeminiFavoritesInnerScreen(),
         ),
         GoRoute(
           name: 'viewpager-1',
@@ -121,27 +134,7 @@ class GeminiAppRouter {
       ],
     );
   }
-
-  StatefulShellBranch _buildBranch({
-    required String path,
-    required String name,
-    required Widget initialScreen,
-  }) {
-    return StatefulShellBranch(
-      routes: [
-        GoRoute(
-          path: path,
-          name: name,
-          builder: (context, state) => initialScreen,
-        ),
-      ],
-    );
-  }
 }
-
-// --- 3. All Screen Widgets ---
-
-// --- Splash & Auth Screens ---
 
 class GeminiSplashScreen extends StatelessWidget {
   const GeminiSplashScreen({super.key});
@@ -204,12 +197,12 @@ class GeminiAuthDetailsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Auth Details Screen')),
-      body: const Center(child: Text('This is the second screen in the auth flow.')),
+      body: const Center(
+        child: Text('This is the second screen in the auth flow.'),
+      ),
     );
   }
 }
-
-// --- Shell Screen ---
 
 class GeminiShellScreen extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
@@ -218,26 +211,40 @@ class GeminiShellScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: navigationShell.currentIndex,
-        onTap: (index) => navigationShell.goBranch(index),
-        selectedItemColor: Colors.orange,
-        unselectedItemColor: Colors.grey,
-        showUnselectedLabels: true,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
-          BottomNavigationBarItem(icon: Icon(Icons.favorite), label: 'Favorites'),
-          BottomNavigationBarItem(icon: Icon(Icons.mail), label: 'Responses'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
-        ],
+    // This PopScope handles the Android back button behavior for the main tabs.
+    return PopScope(
+      canPop: navigationShell.currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && navigationShell.currentIndex != 0) {
+          // If not on the first tab, navigate to the first tab.
+          navigationShell.goBranch(0);
+        }
+      },
+      child: Scaffold(
+        body: navigationShell,
+        bottomNavigationBar: BottomNavigationBar(
+          currentIndex: navigationShell.currentIndex,
+          onTap: (index) => navigationShell.goBranch(
+            index,
+            initialLocation: index == navigationShell.currentIndex,
+          ),
+          selectedItemColor: Colors.orange,
+          unselectedItemColor: Colors.grey,
+          showUnselectedLabels: true,
+          items: const [
+            BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.favorite),
+              label: 'Favorites',
+            ),
+            BottomNavigationBarItem(icon: Icon(Icons.mail), label: 'Responses'),
+            BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
+          ],
+        ),
       ),
     );
   }
 }
-
-// --- Main Tab Screens ---
 
 class GeminiSearchScreen extends StatelessWidget {
   const GeminiSearchScreen({super.key});
@@ -247,9 +254,19 @@ class GeminiSearchScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Search')),
       body: Center(
-        child: ElevatedButton(
-          onPressed: () => context.goNamed('nested-flow-1'),
-          child: const Text('Go to Nested Flow'),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ElevatedButton(
+              onPressed: () => context.pushNamed('nested-flow-1'),
+              child: const Text('Go to Nested Flow'),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: () => context.pushNamed('favorites-inner'),
+              child: const Text('Go to Favorites Inner'),
+            ),
+          ],
         ),
       ),
     );
@@ -265,8 +282,8 @@ class GeminiFavoritesScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Favorites')),
       body: Center(
         child: ElevatedButton(
-          onPressed: () => context.goNamed('favorite-detail'),
-          child: const Text('Go to Favorite Detail'),
+          onPressed: () => context.pushNamed('favorites-inner'),
+          child: const Text('Go to Favorites Inner'),
         ),
       ),
     );
@@ -280,7 +297,22 @@ class GeminiResponsesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Responses')),
-      body: const Center(child: Text('Responses Screen')),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ElevatedButton(
+              onPressed: () => context.pushNamed('viewpager-1'),
+              child: const Text('Go to ViewPager Flow'),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: () => context.pushNamed('nested-flow-1'),
+              child: const Text('Go to Nested Flow'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -292,28 +324,10 @@ class GeminiProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ElevatedButton(
-              onPressed: () => context.goNamed('viewpager-1'),
-              child: const Text('Go to ViewPager Flow'),
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: () => context.goNamed('login'),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.blueGrey),
-              child: const Text('Go to Auth Flow'),
-            ),
-          ],
-        ),
-      ),
+      body: const Center(child: Text('This is the static Profile screen.')),
     );
   }
 }
-
-// --- Nested Flow Screens ---
 
 class GeminiNestedFlowScreen1 extends StatelessWidget {
   const GeminiNestedFlowScreen1({super.key});
@@ -324,7 +338,8 @@ class GeminiNestedFlowScreen1 extends StatelessWidget {
       appBar: AppBar(title: const Text('Nested Flow - Screen 1')),
       body: Center(
         child: ElevatedButton(
-          onPressed: () => context.goNamed('nested-flow-2'),
+          // Use pushNamed to keep the back button history correct
+          onPressed: () => context.pushNamed('nested-flow-2'),
           child: const Text('Go to Screen 2'),
         ),
       ),
@@ -339,26 +354,64 @@ class GeminiNestedFlowScreen2 extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Nested Flow - Screen 2')),
-      body: const Center(child: Text('End of Nested Flow')),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text('End of Nested Flow'),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              // Use goNamed to switch to the Search tab and reset its stack
+              onPressed: () => context.goNamed('search'),
+              child: const Text('Go to Search Tab'),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              // Use goNamed to switch to the Responses tab and reset its stack
+              onPressed: () => context.goNamed('responses'),
+              child: const Text('Go to Responses Tab'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
-// --- Favorites Flow Screen ---
+class GeminiFavoritesInnerScreen extends StatelessWidget {
+  const GeminiFavoritesInnerScreen({super.key});
 
-class GeminiFavoriteDetailScreen extends StatelessWidget {
-  const GeminiFavoriteDetailScreen({super.key});
+  void _navigateToFavoritesTab(BuildContext context) {
+    // This ensures we always go to the Favorites tab, resetting its state.
+    context.goNamed('favorites');
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Favorite Detail')),
-      body: const Center(child: Text('This is a favorite item\'s detail screen.')),
+    // This PopScope handles the Android back button for this specific screen.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _navigateToFavoritesTab(context);
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Favorites Inner Screen'),
+          // The AppBar back button is also handled manually.
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => _navigateToFavoritesTab(context),
+          ),
+        ),
+        body: const Center(
+          child: Text('This screen appears without a bottom nav bar.'),
+        ),
+      ),
     );
   }
 }
-
-// --- ViewPager Flow Screens ---
 
 class GeminiViewPagerScreen1 extends StatelessWidget {
   const GeminiViewPagerScreen1({super.key});
@@ -369,7 +422,7 @@ class GeminiViewPagerScreen1 extends StatelessWidget {
       appBar: AppBar(title: const Text('ViewPager Flow - Screen 1')),
       body: Center(
         child: ElevatedButton(
-          onPressed: () => context.goNamed('viewpager-2'),
+          onPressed: () => context.pushNamed('viewpager-2'),
           child: const Text('Go to Screen 2'),
         ),
       ),
